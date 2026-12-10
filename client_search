@@ -1,0 +1,79 @@
+using System;
+using System.Linq;
+using System.Windows.Forms;
+
+public partial class Form1 : Form
+{
+
+    private readonly (string Name, int Id)[] clients =
+    {
+        ("Олена", 1), ("Ігор", 2), ("Марія", 3), ("Олена", 4)
+    };
+
+    private const int MaxQueryLength = 50;
+
+    public Form1()
+    {
+        InitializeComponent();
+        AcceptButton = btnFind;      // Enter = «Знайти»
+        ShowClients(clients);        // на старті показуємо всіх
+    }
+
+
+    private void btnFind_Click(object sender, EventArgs e)
+    {
+        string query = txtSearch.Text.Trim();
+
+        if (!IsValidQuery(query, out string error))
+        {
+            MessageBox.Show(error, "Помилка введення",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            txtSearch.Focus();
+            return;
+        }
+
+        var found = clients
+            .Where(c => query.Length == 0 ||
+                   c.Name.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
+            .OrderBy(c => c.Id)
+            .ToArray();
+
+        ShowClients(found);
+    }
+
+
+    private bool IsValidQuery(string query, out string error)
+    {
+        error = string.Empty;
+
+        if (query.Length > MaxQueryLength)
+        {
+            error = $"Запит не може бути довшим за {MaxQueryLength} символів.";
+            return false;
+        }
+
+        if (query.Any(ch => !char.IsLetter(ch) && ch != ' ' && ch != '-' && ch != '\''))
+        {
+            error = "Ім'я може містити лише літери, пробіл, дефіс або апостроф.";
+            return false;
+        }
+
+        return true;
+    }
+
+
+    private void ShowClients((string Name, int Id)[] list)
+    {
+        lstResult.BeginUpdate();          
+        lstResult.Items.Clear();
+
+        foreach (var c in list)
+            lstResult.Items.Add($"{c.Id} — {c.Name}");   
+
+        lstResult.EndUpdate();
+
+        lblCount.Text = list.Length > 0
+            ? $"Знайдено: {list.Length}"
+            : "Клієнтів не знайдено";
+    }
+}
